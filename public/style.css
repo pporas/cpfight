@@ -127,6 +127,8 @@ button:disabled { cursor: not-allowed; }
 .card input[type=number] { width: 84px; text-align: center; }
 
 .connect { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 14px; }
+.official { grid-template-columns: 1fr auto; }
+.official .status { grid-column: auto; font-size: 16px; }
 .status { grid-column: 1 / -1; font-size: 14px; color: var(--sub); }
 .status[data-state=connected] { color: var(--good); }
 .status[data-state=error] { color: var(--bad); }
@@ -152,7 +154,7 @@ input[type=range] { width: 160px; accent-color: var(--lilac); }
 .options textarea { width: 100%; margin: 8px 0; resize: vertical; line-height: 1.6; }
 
 .primary, .secondary { font-family: var(--display); font-size: 19px; padding: 11px 26px; border-radius: 99px; }
-.primary { background: var(--lilac); color: #1d1530; }
+.primary { background: var(--lilac); color: #1d1530; text-decoration: none; }
 .secondary { background: #3b3060; color: var(--pale); }
 .primary:disabled, .secondary:disabled { background: #261e3d; color: #8d83a8; }
 .ghost { background: #15111f99; border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px; color: var(--pale); }

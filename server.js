@@ -1,10 +1,13 @@
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
-import { handleSession } from './api.js';
+import { handleRequest } from './api.js';
 
 // 로컬 실행용 서버. 배포는 worker.js가 담당한다.
 const ROOT = join(import.meta.dirname, 'public');
+const ENV_FILE = join(import.meta.dirname, '.env');
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 const PORT = Number(process.env.PORT) || 3000;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -28,10 +31,20 @@ async function serveFile(res, pathname) {
 }
 
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.pathname !== '/api/session') return serveFile(res, url.pathname);
-  const response = await handleSession(url);
-  res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text());
+  try {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    if (!/^\/(api|auth)\//.test(url.pathname)) return await serveFile(res, url.pathname);
+    const request = new Request(url, { method: req.method, headers: { Cookie: req.headers.cookie ?? '' } });
+    const response = await handleRequest(request, process.env);
+    res.writeHead(response.status, {
+      ...Object.fromEntries(response.headers),
+      'set-cookie': response.headers.getSetCookie(),
+    }).end(await response.text());
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  }
 });
 
 server.on('error', (err) => {

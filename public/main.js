@@ -1,6 +1,6 @@
 import { createRound, normalize } from './round.js';
 import { DEFAULT_PHRASES } from './phrases.js';
-import { watchChat } from './chzzk.js';
+import { watchChannelChat, watchOfficialChat } from './chzzk.js';
 import { sound, setVolume } from './sound.js';
 
 const $ = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]));
@@ -39,7 +39,7 @@ function refreshSetup() {
   const count = readPhrases().length;
   $.optionSummary.textContent = `${clampInput($.target)}점 먼저 · ${clampInput($.limit)}초 · 문구 ${count}개`;
   const missing = [
-    !connected && '채널 연결',
+    !connected && (official ? '치지직 로그인' : '채널 연결'),
     delayMs === null && '딜레이 측정',
     !count && '문구 입력',
   ].filter(Boolean);
@@ -51,31 +51,62 @@ function refreshSetup() {
 
 let stopChat = null;
 let connected = false;
+let official = false;
 
 function setStatus(state, message) {
   connected = state === 'connected';
-  $.status.dataset.state = state;
-  $.status.textContent = message;
+  const el = official ? $.officialStatus : $.status;
+  el.dataset.state = state;
+  el.textContent = message;
+  $.login.hidden = state !== 'login';
+  $.logout.hidden = state === 'login';
   refreshSetup();
   refreshGameInfo();
 }
 
-function connect() {
+function onStatus(s) {
+  if (s.state === 'connected') {
+    $.streamerName.textContent = s.channelName;
+    setStatus('connected', `${s.channelName} 채팅에 연결됨${s.live ? '' : ' (지금은 방송 중이 아니에요)'}`);
+  } else {
+    setStatus(s.state, s.message ?? '연결 중…');
+  }
+}
+
+function connectChannel() {
   stopChat?.();
   stopChat = null;
   const id = $.channel.value.toLowerCase().match(/[0-9a-f]{32}/)?.[0];
   if (!id) return setStatus('error', '채널 주소(chzzk.naver.com/…) 또는 32자리 채널 ID를 입력해주세요.');
-  stopChat = watchChat(id, {
-    onChat,
-    onStatus(s) {
-      if (s.state === 'connected') {
-        $.streamerName.textContent = s.channelName;
-        setStatus('connected', `${s.channelName} 채팅에 연결됨${s.live ? '' : ' (지금은 방송 중이 아니에요)'}`);
-      } else {
-        setStatus(s.state, s.message ?? '연결 중…');
-      }
-    },
-  });
+  stopChat = watchChannelChat(id, { onStatus, onChat });
+}
+
+async function logout() {
+  stopChat?.();
+  stopChat = null;
+  await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
+  setStatus('login', '로그아웃했어요.');
+}
+
+/** 서버에 API 키가 있으면 공식 로그인, 없으면 채널 주소 입력으로 연결한다. */
+async function initConnection() {
+  try {
+    const res = await fetch('/api/config');
+    official = (await res.json()).official;
+  } catch { /* 설정을 못 읽으면 채널 주소 방식으로 둔다 */ }
+  $.officialCard.hidden = !official;
+  $.connectForm.hidden = official;
+  if (!official) {
+    if ($.channel.value) connectChannel();
+    return;
+  }
+  const failed = new URLSearchParams(location.search).get('login') === 'failed';
+  if (failed) {
+    history.replaceState(null, '', '/');
+    setStatus('login', '로그인에 실패했어요. 다시 시도해주세요.');
+  } else {
+    stopChat = watchOfficialChat({ onStatus, onChat });
+  }
 }
 
 function onChat(chat) {
@@ -335,7 +366,8 @@ function backToSetup() {
 
 /* ---------- 이벤트 ---------- */
 
-$.connectForm.onsubmit = (e) => { e.preventDefault(); saveSettings(); connect(); };
+$.connectForm.onsubmit = (e) => { e.preventDefault(); saveSettings(); connectChannel(); };
+$.logout.onclick = logout;
 $.measureStart.onclick = startMeasure;
 $.measureDone.onclick = () => stopMeasure(performance.now() - measuringSince);
 $.delayMinus.onclick = () => nudgeDelay(-100);
@@ -362,4 +394,4 @@ $.answer.oninput = () => { paintPhrase(); hop($.crow); };
 $.answer.onpaste = $.answer.ondrop = (e) => e.preventDefault();
 
 refreshSetup();
-if ($.channel.value) connect();
+initConnection();

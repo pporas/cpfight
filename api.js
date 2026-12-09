@@ -1,5 +1,7 @@
 // 브라우저가 CORS 때문에 직접 부를 수 없는 치지직 API를 대신 호출한다.
 // Cloudflare Worker(worker.js)와 로컬 서버(server.js)가 함께 쓴다.
+import { handleOfficial, isConfigured } from './official.js';
+
 const HEADERS = { 'User-Agent': 'Mozilla/5.0' };
 
 const json = (body, status = 200) =>
@@ -15,7 +17,7 @@ async function getContent(url) {
 }
 
 /** GET /api/session?channel=ID → { cid, accessToken, channelName, live } 또는 { error } */
-export async function handleSession(url) {
+async function handleSession(url) {
   const channelId = url.searchParams.get('channel') ?? '';
   if (!/^[0-9a-f]{32}$/.test(channelId)) return json({ error: '잘못된 채널 ID입니다.' }, 400);
   try {
@@ -34,4 +36,12 @@ export async function handleSession(url) {
   } catch (err) {
     return json({ error: err.message }, 502);
   }
+}
+
+/** 정적 파일이 아닌 모든 요청을 처리한다. env에는 CHZZK_CLIENT_ID, CHZZK_CLIENT_SECRET이 들어온다. */
+export async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  if (request.method === 'GET' && url.pathname === '/api/config') return json({ official: isConfigured(env) });
+  if (request.method === 'GET' && url.pathname === '/api/session') return handleSession(url);
+  return (await handleOfficial(request, env, url)) ?? new Response('Not found', { status: 404 });
 }

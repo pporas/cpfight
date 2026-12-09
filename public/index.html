@@ -65,7 +65,13 @@
   <section class="setup" id="setup">
     <h1>까마귀 vs 비둘기</h1>
 
-    <form class="card connect" id="connectForm">
+    <div class="card connect official" id="officialCard" hidden>
+      <p class="status" id="officialStatus" data-state="idle" role="status"></p>
+      <a class="primary" id="login" href="/auth/login">치지직 로그인</a>
+      <button type="button" class="secondary" id="logout" hidden>로그아웃</button>
+    </div>
+
+    <form class="card connect" id="connectForm" hidden>
       <label for="channel">치지직 채널</label>
       <input id="channel" type="text" placeholder="채널 주소 또는 채널 ID" spellcheck="false" autocomplete="off">
       <button class="primary" id="connect">연결</button>
