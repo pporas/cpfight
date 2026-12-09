@@ -1,5 +1,6 @@
 import { createRound, normalize } from './round.js';
 import { DEFAULT_PHRASES } from './phrases.js';
+import { watchChat } from './chzzk.js';
 import { sound, setVolume } from './sound.js';
 
 const $ = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]));
@@ -48,7 +49,7 @@ function refreshSetup() {
 
 /* ---------- 치지직 연결 ---------- */
 
-let source = null;
+let stopChat = null;
 let connected = false;
 
 function setStatus(state, message) {
@@ -60,23 +61,21 @@ function setStatus(state, message) {
 }
 
 function connect() {
-  source?.close();
-  source = null;
+  stopChat?.();
+  stopChat = null;
   const id = $.channel.value.toLowerCase().match(/[0-9a-f]{32}/)?.[0];
   if (!id) return setStatus('error', '채널 주소(chzzk.naver.com/…) 또는 32자리 채널 ID를 입력해주세요.');
-  setStatus('connecting', '연결 중…');
-  source = new EventSource(`/api/chat?channel=${id}`);
-  source.addEventListener('status', (e) => {
-    const s = JSON.parse(e.data);
-    if (s.state === 'connected') {
-      $.streamerName.textContent = s.channelName;
-      setStatus('connected', `${s.channelName} 채팅에 연결됨${s.live ? '' : ' (지금은 방송 중이 아니에요)'}`);
-    } else {
-      setStatus(s.state, s.message ?? '연결 중…');
-    }
+  stopChat = watchChat(id, {
+    onChat,
+    onStatus(s) {
+      if (s.state === 'connected') {
+        $.streamerName.textContent = s.channelName;
+        setStatus('connected', `${s.channelName} 채팅에 연결됨${s.live ? '' : ' (지금은 방송 중이 아니에요)'}`);
+      } else {
+        setStatus(s.state, s.message ?? '연결 중…');
+      }
+    },
   });
-  source.addEventListener('chat', (e) => onChat(JSON.parse(e.data)));
-  source.onerror = () => setStatus('error', '게임 서버와 연결이 끊겼어요. 다시 연결하는 중…');
 }
 
 function onChat(chat) {

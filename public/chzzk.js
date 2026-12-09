@@ -1,19 +1,14 @@
 // 치지직 채팅 읽기 전용 클라이언트 (로그인 불필요, 비공식 웹 채팅 프로토콜).
-const HEADERS = { 'User-Agent': 'Mozilla/5.0' };
+// 채팅 서버에는 브라우저가 직접 접속하고, 접속 정보만 /api/session에서 받는다.
 const CMD = { PING: 0, PONG: 10000, CONNECT: 100, CONNECTED: 10100, CHAT: 93101 };
 const TEXT_MESSAGE = 1;
 
-async function getContent(url) {
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(10_000) });
+async function getSession(channelId) {
+  const res = await fetch(`/api/session?channel=${channelId}`);
   const body = await res.json().catch(() => null);
-  if (!res.ok || !body?.content) {
-    throw new Error(body?.message || `치지직 응답 오류 (${res.status})`);
-  }
-  return body.content;
+  if (!res.ok || !body) throw new Error(body?.error ?? `게임 서버 오류 (${res.status})`);
+  return body;
 }
-
-const getLiveStatus = (channelId) =>
-  getContent(`https://api.chzzk.naver.com/polling/v2/channels/${channelId}/live-status`);
 
 /** 치지직 채팅 패킷을 게임에서 쓰는 형태로 변환한다. 일반 시청자 채팅만 남긴다. */
 export function parseChats(packet) {
@@ -61,17 +56,8 @@ export function watchChat(channelId, { onStatus, onChat }) {
     if (stopped) return;
     onStatus({ state: 'connecting' });
     try {
-      const [channel, live] = await Promise.all([
-        getContent(`https://api.chzzk.naver.com/service/v1/channels/${channelId}`),
-        getLiveStatus(channelId),
-      ]);
-      if (!channel.channelId) throw new Error('채널을 찾을 수 없습니다. 주소를 확인해주세요.');
-      const cid = live.chatChannelId;
-      if (!cid) throw new Error('채팅방을 열 수 없습니다. 방송 중인지, 연령 제한 방송이 아닌지 확인해주세요.');
-      const { accessToken } = await getContent(
-        `https://comm-api.game.naver.com/nng_main/v1/chats/access-token?channelId=${cid}&chatType=STREAMING`);
-      if (stopped) return;
-      openSocket({ cid, accessToken, channelName: channel.channelName, live: live.status === 'OPEN' });
+      const session = await getSession(channelId);
+      if (!stopped) openSocket(session);
     } catch (err) {
       retry(err.message);
     }
@@ -101,11 +87,11 @@ export function watchChat(channelId, { onStatus, onChat }) {
         pingTimer = setInterval(() => send({ cmd: CMD.PING }), 20_000);
         // 방송을 새로 켜면 채팅방 ID가 바뀔 수 있다.
         pollTimer = setInterval(async () => {
-          const now = await getLiveStatus(channelId).catch(() => null);
-          if (ws === socket && now?.chatChannelId && now.chatChannelId !== cid) {
+          const now = await getSession(channelId).catch(() => null);
+          if (ws === socket && now && now.cid !== cid) {
             retry('채팅방이 바뀌어 다시 연결합니다.');
           }
-        }, 30_000);
+        }, 60_000);
         return onStatus({ state: 'connected', channelName, live });
       }
       for (const chat of parseChats(packet)) onChat(chat);

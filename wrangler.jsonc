@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // Cloudflare 대시보드의 Worker 이름과 같아야 한다.
+  "name": "cpfight",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "observability": { "enabled": true }
+}

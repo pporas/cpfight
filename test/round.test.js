@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRound } from '../public/round.js';
-import { parseChats } from '../chzzk.js';
+import { parseChats } from '../public/chzzk.js';
 
 function setup(t, opts = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });

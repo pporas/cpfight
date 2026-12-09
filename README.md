@@ -13,6 +13,15 @@ npm start
 브라우저에서 http://localhost:3000 을 열고, 그 창을 OBS에 소리와 함께 캡처합니다.
 포트는 `PORT` 환경변수로 바꿀 수 있습니다.
 
+## Cloudflare 배포
+
+`wrangler.jsonc`에 Workers 설정이 들어 있습니다. 대시보드의 Workers & Pages에서 이 저장소를 연결하고
+빌드 명령은 비워두고, 배포 명령은 `npx wrangler deploy`로 둡니다. Worker 이름은 `wrangler.jsonc`의
+`name`(`cpfight`)과 같아야 합니다. 직접 배포하려면 `npm run deploy`를 실행합니다.
+
+`public/`은 정적 파일로 올라가고, `worker.js`는 채팅 접속 정보(`/api/session`)만 처리합니다.
+채팅은 각 브라우저가 치지직에 직접 접속해 읽습니다.
+
 ## 진행
 
 1. 채널 주소나 채널 ID를 넣고 연결합니다. 로그인이나 API 키는 필요 없습니다.
@@ -29,7 +38,7 @@ npm start
 
 ## 참고
 
-채팅은 치지직의 비공식 웹 채팅 프로토콜로 읽습니다(`chzzk.js`). 치지직이 바꾸면 수정이 필요할 수 있습니다.
+채팅은 치지직의 비공식 웹 채팅 프로토콜로 읽습니다(`public/chzzk.js`, `api.js`). 치지직이 바꾸면 수정이 필요할 수 있습니다.
 연령 제한 방송은 로그인 없이 채팅을 읽을 수 없습니다.
 
 테스트: `npm test`
