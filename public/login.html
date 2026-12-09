@@ -18,16 +18,14 @@
 
   <section class="setup">
     <h1>까마귀 vs 비둘기</h1>
-    <div class="step">
-      <div class="card login">
-        <h2>로그인</h2>
-        <p class="status" id="message" role="status"></p>
-        <a class="primary" id="login" href="/auth/login" hidden>치지직 로그인</a>
-        <form class="row" id="channelForm" hidden>
-          <input id="channel" type="text" aria-label="치지직 채널" placeholder="채널 주소 또는 채널 ID" spellcheck="false" autocomplete="off">
-          <button class="primary">연결</button>
-        </form>
-      </div>
+    <div class="card">
+      <h2>로그인</h2>
+      <p class="status" id="message" role="status"></p>
+      <a class="primary wide" id="login" href="/auth/login" hidden>치지직 로그인</a>
+      <form id="channelForm" hidden>
+        <input id="channel" type="text" aria-label="치지직 채널" placeholder="채널 주소 또는 채널 ID" spellcheck="false" autocomplete="off">
+        <button class="primary wide">연결</button>
+      </form>
     </div>
   </section>
 </main>

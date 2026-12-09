@@ -1,6 +1,6 @@
 import { createRound } from './round.js';
 import { loadPhrases } from './phrases.js';
-import { createTalker } from './talk.js';
+import { createFlapper } from './flap.js';
 import { watchChannelChat, watchOfficialChat } from './chzzk.js';
 import { findChannelId, isOfficial, loadSettings, updateSettings } from './store.js';
 import { sound, setVolume } from './sound.js';
@@ -91,7 +91,7 @@ function onChat(chat) {
   if (measuringSince !== null) addMeasureChat(chat);
   if (round) {
     hop($.pigeon);
-    talkers.pigeon.say(countLetters(chat.text));
+    wings.pigeon.flap(countLetters(chat.text));
     round.chat(chat);
   }
 }
@@ -134,7 +134,6 @@ function stopMeasure(ms) {
   $.measureStart.textContent = '다시 측정';
   $.measureDone.disabled = true;
   setDelay(ms);
-  $.delayInput.value = delayMs === null ? '' : (delayMs / 1000).toFixed(1);
 }
 
 /** 측정 중 올라온 최근 채팅을 보여준다. 완료한 뒤에도 누르면 버튼 반응속도와 무관하게 그 채팅의 도착 시각으로 확정된다. */
@@ -156,11 +155,6 @@ function addMeasureChat({ nick, text }) {
   $.measureChats.hidden = false;
 }
 
-function nudgeDelay(diff) {
-  if (measuringSince !== null) return;
-  stopMeasure((delayMs ?? 0) + diff);
-}
-
 /* ---------- 게임 ---------- */
 
 let game = null; // { target, limitMs, delayMs, phrases, deck, score, wins }
@@ -170,7 +164,7 @@ let stepTimer;
 let timerFrame;
 
 // 까마귀는 타자에 바로 맞춰 움직이고, 비둘기는 올라온 채팅의 글자 수만큼 움직인다.
-const talkers = { crow: createTalker($.crow, 2), pigeon: createTalker($.pigeon, 15) };
+const wings = { crow: createFlapper($.crow, 2), pigeon: createFlapper($.pigeon, 15) };
 const countLetters = (text) => [...text.normalize('NFC').replace(/\s/g, '')].length;
 let typedLetters = 0;
 
@@ -185,7 +179,7 @@ function hop(bird) {
 function setBirds(winner) {
   for (const name of ['crow', 'pigeon']) {
     $[name].classList.remove('hop');
-    talkers[name].stop();
+    wings[name].stop();
     $[name].classList.toggle('win', winner === name);
     $[name].classList.toggle('lose', winner !== null && winner !== name);
   }
@@ -194,7 +188,7 @@ function setBirds(winner) {
 function refreshGameInfo() {
   if (!game) return;
   $.gameInfo.textContent = connected
-    ? `${game.target}점 먼저 · 딜레이 보정 ${seconds(game.delayMs)}`
+    ? `목표 ${game.target}점 · 딜레이 보정 ${seconds(game.delayMs)}`
     : '⚠ 채팅 연결이 끊겼어요. 다시 연결하는 중…';
 }
 
@@ -355,13 +349,11 @@ function backToSetup() {
 
 $.measureStart.onclick = startMeasure;
 $.measureDone.onclick = () => stopMeasure(performance.now() - measuringSince);
-$.delayMinus.onclick = () => nudgeDelay(-100);
-$.delayPlus.onclick = () => nudgeDelay(100);
-$.delayInput.onchange = () => {
-  stopMeasure($.delayInput.value === '' ? null : Number($.delayInput.value) * 1000);
-};
-for (const el of [$.volume, $.target, $.limit]) {
-  el.addEventListener('input', () => { saveSettings(); refreshSetup(); });
+$.volume.oninput = () => { saveSettings(); refreshSetup(); };
+for (const el of [$.target, $.limit]) {
+  el.onfocus = () => el.select();
+  // 숫자가 아니거나 범위를 벗어난 값은 입력을 마칠 때 바로잡는다.
+  el.onchange = () => { el.value = clampInput(el); saveSettings(); };
 }
 $.next.onclick = () => showStep($.stepDelay);
 $.prev.onclick = () => showStep($.stepBasic);
@@ -374,9 +366,9 @@ $.typing.onsubmit = (e) => { e.preventDefault(); submitAnswer(); };
 $.answer.oninput = () => {
   paintPhrase();
   hop($.crow);
-  // 한글은 자모마다 input이 발생하므로, 글자 수가 늘었을 때만 입을 움직인다.
+  // 한글은 자모마다 input이 발생하므로, 글자 수가 늘었을 때만 날개를 편다.
   const letters = countLetters($.answer.value);
-  if (letters > typedLetters) talkers.crow.say(letters - typedLetters);
+  if (letters > typedLetters) wings.crow.flap(letters - typedLetters);
   typedLetters = letters;
 };
 $.answer.onpaste = $.answer.ondrop = (e) => e.preventDefault();
