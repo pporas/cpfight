@@ -7,25 +7,32 @@
 <link rel="icon" href="/image/sprites/crow-idle.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main id="stage" data-screen="setup">
-  <div class="backdrop"></div>
-  <div class="vignette"></div>
-  <div class="bird crow"><img src="/image/sprites/crow-idle.png" alt="까마귀"><p class="plate"><b>까마귀</b><small>CROW</small></p></div>
-  <div class="bird pigeon"><img src="/image/sprites/pigeon-idle.png" alt="비둘기"><p class="plate"><b>비둘기</b><small>PIGEON</small></p></div>
+  <div class="bird crow">
+    <img class="idle" src="/image/sprites/crow-idle.png" alt="까마귀">
+    <div class="bubble"><p>덤벼라, 비둘기들!</p></div>
+  </div>
+  <div class="bird pigeon">
+    <img class="idle" src="/image/sprites/pigeon-idle.png" alt="비둘기">
+    <div class="bubble"><p>구구! 채팅으로 덤벼 볼까?</p></div>
+  </div>
 
   <section class="setup">
-    <h1><span>까마귀</span> <em>VS</em> <span>비둘기</span></h1>
-    <div class="card" data-tag="BATTLE LOG IN">
-      <h2>로그인</h2>
+    <div class="card">
+      <h1>까마귀 vs 비둘기</h1>
+      <ol>
+        <li>화면에 뜬 문구를 스트리머와 시청자가 똑같이 칩니다.</li>
+        <li>스트리머는 입력창에, 시청자는 채팅에 먼저 치면 1점!</li>
+      </ol>
       <p class="status" id="message" role="status"></p>
-      <a class="primary wide" id="login" href="/auth/login" hidden>치지직 로그인</a>
+      <a class="primary" id="login" href="/auth/login" hidden>치지직 로그인</a>
       <form id="channelForm" hidden>
         <input id="channel" type="text" aria-label="치지직 채널" placeholder="채널 주소 또는 채널 ID" spellcheck="false" autocomplete="off">
-        <button class="primary wide">연결</button>
+        <button class="primary">연결</button>
       </form>
     </div>
   </section>

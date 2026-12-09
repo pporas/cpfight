@@ -1,6 +1,7 @@
 import { createRound } from './round.js';
 import { loadPhrases } from './phrases.js';
 import { createFlapper } from './flap.js';
+import { pickLine } from './lines.js';
 import { watchChannelChat, watchOfficialChat } from './chzzk.js';
 import { findChannelId, isOfficial, loadSettings, updateSettings } from './store.js';
 import { sound, setVolume } from './sound.js';
@@ -42,6 +43,34 @@ function showStep(step) {
   $.stepBasic.hidden = step !== $.stepBasic;
   $.stepDelay.hidden = step !== $.stepDelay;
   $.setup.scrollTop = 0;
+}
+
+/* ---------- 말풍선 ---------- */
+
+const bubbles = {
+  crow: { bubble: $.crowBubble, line: $.crowLine },
+  pigeon: { bubble: $.pigeonBubble, line: $.pigeonLine },
+};
+
+/** 캐릭터가 말한다. text가 비어 있으면 말풍선을 닫는다. sub는 아래에 작게 붙는 글(채팅한 닉네임 등). */
+function say(bird, text, sub) {
+  const { bubble, line } = bubbles[bird];
+  line.replaceChildren(...(text ? [text] : []));
+  if (sub) {
+    const small = document.createElement('small');
+    small.textContent = sub;
+    line.append(small);
+  }
+  if (text) restart(bubble, 'pop');
+}
+
+const speak = (bird, situation, vars) => say(bird, pickLine(bird, situation, vars));
+
+/** 라운드 중에는 까마귀 말풍선이 입력창이 된다. */
+function setTyping(on) {
+  $.crowBubble.classList.toggle('typing', on);
+  $.answer.disabled = !on;
+  if (on) $.answer.focus();
 }
 
 /* ---------- 치지직 연결 ---------- */
@@ -91,6 +120,7 @@ function onChat(chat) {
   if (measuringSince !== null) addMeasureChat(chat);
   if (round) {
     hop($.pigeon);
+    say('pigeon', chat.text, chat.nick); // 라운드 중에는 비둘기가 최근 채팅을 읊는다
     round.chat(chat);
   }
 }
@@ -135,7 +165,7 @@ function stopMeasure(ms) {
   setDelay(ms);
 }
 
-/** 측정 중 올라온 최근 채팅을 보여준다. 완료한 뒤에도 누르면 버튼 반응속도와 무관하게 그 채팅의 도착 시각으로 확정된다. */
+/** 측정 중 올라온 최근 채팅을 보여준다. 누르면 그 채팅의 도착 시각으로 확정된다. */
 function addMeasureChat({ nick, text }) {
   const elapsed = performance.now() - measuringSince;
   const button = document.createElement('button');
@@ -156,32 +186,24 @@ function addMeasureChat({ nick, text }) {
 
 /* ---------- 게임 ---------- */
 
-let game = null; // { target, limitMs, delayMs, phrases, deck, score, wins }
+let game = null; // { target, limitMs, delayMs, phrases, deck, round, score, wins }
 let round = null;
 let phrase = '';
 let stepTimer;
 let timerFrame;
 
-// 까마귀는 타자에 바로 맞춰 움직이고, 시청자가 치는 모습은 알 수 없으니 비둘기는 무작위로 파닥인다.
+// 까마귀는 타자에 맞춰 파닥이고, 시청자가 치는 모습은 알 수 없으니 비둘기는 무작위로 파닥인다.
 const wings = { crow: createFlapper($.crow, 2), pigeon: createFlapper($.pigeon, 4) };
 const countLetters = (text) => [...text.normalize('NFC').replace(/\s/g, '')].length;
 let typedLetters = 0;
 
 const show = (screen) => { $.stage.dataset.screen = screen; };
-
 const hop = (bird) => restart(bird, 'hop');
 
 function restart(el, className) {
   el.classList.remove(className);
   void el.offsetWidth;
   el.classList.add(className);
-}
-
-/** 체력은 상대가 점수를 얻을 때마다 줄고, 상대가 목표 점수에 도달하면 0이 된다. */
-function drawHealth() {
-  const { score, target } = game;
-  $.crowHp.style.setProperty('--hp', 1 - score.pigeon / target);
-  $.pigeonHp.style.setProperty('--hp', 1 - score.crow / target);
 }
 
 function setBirds(winner) {
@@ -196,7 +218,7 @@ function setBirds(winner) {
 function refreshGameInfo() {
   if (!game) return;
   $.gameInfo.textContent = connected
-    ? `목표 ${game.target}점 · 딜레이 보정 ${seconds(game.delayMs)}`
+    ? `딜레이 보정 ${seconds(game.delayMs)}`
     : '⚠ 채팅 연결이 끊겼어요. 다시 연결하는 중…';
 }
 
@@ -225,7 +247,7 @@ function startGame() {
     wins: new Map(),
   };
   $.crowScore.textContent = $.pigeonScore.textContent = '0';
-  drawHealth();
+  $.goalLabel.textContent = `${game.target}점 먼저 내면 승리`;
   refreshGameInfo();
   show('game');
   countdown(3);
@@ -234,14 +256,17 @@ function startGame() {
 function countdown(n) {
   if (n === 3) {
     setBirds(null);
-    $.roundLabel.textContent = `ROUND ${++game.round}`;
+    setTyping(false);
+    $.roundLabel.textContent = `${++game.round}라운드`;
     $.sign.hidden = true;
     $.verdict.textContent = '';
     $.hint.textContent = '';
     $.answer.value = '';
     typedLetters = 0;
-    $.timer.textContent = '-';
+    $.timer.textContent = '';
     $.timer.classList.remove('urgent');
+    speak('crow', 'ready');
+    speak('pigeon', 'ready');
   }
   if (n === 0) return startRound();
   $.count.hidden = false;
@@ -257,8 +282,8 @@ function startRound() {
   $.sign.hidden = false;
   $.sign.classList.toggle('long', phrase.length > 32);
   paintPhrase();
-  $.answer.disabled = false;
-  $.answer.focus();
+  say('pigeon', '');
+  setTyping(true);
   $.hint.textContent = '문구를 똑같이 치고 Enter!';
   sound.go();
   wings.pigeon.flutter();
@@ -269,7 +294,7 @@ function startRound() {
 function drawTimer() {
   if (!round) return;
   const left = round.remainingMs();
-  $.timer.textContent = Math.ceil(left / 1000);
+  $.timer.textContent = `${Math.ceil(left / 1000)}초`;
   $.timer.classList.toggle('urgent', left <= 5000);
   if (left > 0) {
     timerFrame = requestAnimationFrame(drawTimer);
@@ -306,7 +331,7 @@ function submitAnswer() {
 function endRound({ winner, uid, nick, timeMs }) {
   round = null;
   cancelAnimationFrame(timerFrame);
-  $.answer.disabled = true;
+  setTyping(false);
   $.answer.classList.remove('wrong');
   $.hint.textContent = '';
   setBirds(winner);
@@ -314,6 +339,8 @@ function endRound({ winner, uid, nick, timeMs }) {
 
   if (winner === null) {
     $.verdict.textContent = '아무도 못 쳤어요. 무승부!';
+    speak('crow', 'draw');
+    speak('pigeon', 'draw');
   } else {
     $.verdict.textContent = winner === 'crow'
       ? `까마귀 득점! ${seconds(timeMs, 2)}`
@@ -321,33 +348,34 @@ function endRound({ winner, uid, nick, timeMs }) {
     const board = $[`${winner}Score`];
     board.textContent = ++game.score[winner];
     restart(board, 'up');
-    drawHealth();
-    $.flash.dataset.winner = winner;
-    restart($.flash, 'on');
-    restart($.game, 'impact');
     if (winner === 'pigeon') {
       const key = uid ?? nick;
       game.wins.set(key, { nick, count: (game.wins.get(key)?.count ?? 0) + 1 });
     }
   }
   const finished = winner !== null && game.score[winner] >= game.target;
+  if (winner !== null) {
+    const loser = winner === 'crow' ? 'pigeon' : 'crow';
+    speak(winner, finished ? 'champion' : 'win', { nick });
+    speak(loser, finished ? 'defeated' : 'lose');
+  }
   if (finished) {
     $.sign.hidden = true;
     $.count.hidden = false;
-    $.count.textContent = 'K.O.';
+    $.count.textContent = '승부 끝!';
     restart($.count, 'punch');
   }
   stepTimer = setTimeout(finished ? showResult : countdown, NEXT_ROUND_MS, finished ? winner : 3);
 }
 
 function showResult(winner) {
-  $.result.dataset.winner = winner;
-  $.resultTitle.textContent = winner === 'crow' ? '까마귀' : '비둘기';
+  $.resultTitle.textContent = winner === 'crow' ? '까마귀 승리!' : '비둘기 승리!';
   $.resultScore.textContent = `${game.score.crow} : ${game.score.pigeon}`;
   const top = [...game.wins.values()].sort((a, b) => b.count - a.count).slice(0, 5);
   $.ranking.replaceChildren(...top.map(({ nick, count }, i) => {
     const item = document.createElement('li');
-    item.textContent = `${i + 1}위 ${nick} · ${count}점`;
+    item.dataset.rank = `${i + 1}위`;
+    item.textContent = `${nick} · ${count}점`;
     return item;
   }));
   show('result');
@@ -359,11 +387,14 @@ function backToSetup() {
   round?.cancel();
   round = null;
   game = null;
-  $.answer.disabled = true;
+  setTyping(false);
   setBirds(null);
   if (needsLogin) return goToLogin();
+  greet();
   show('setup');
 }
+
+const greet = () => { speak('crow', 'hello'); speak('pigeon', 'hello'); };
 
 /* ---------- 이벤트 ---------- */
 
@@ -393,15 +424,11 @@ $.answer.oninput = () => {
 };
 $.answer.onpaste = $.answer.ondrop = (e) => e.preventDefault();
 
+greet();
 refreshSetup();
 initConnection();
 
-// 웹폰트는 글자 묶음별로 나중에 받아지므로, 문구가 뜨는 순간 글꼴이 바뀌지 않게 미리 받는다.
-const preloadFont = (text) => Promise.all(['20px "Black Han Sans"', '900 20px "Noto Sans KR"']
-  .map((font) => document.fonts.load(font, text))).catch(() => {});
-preloadFont(document.body.textContent);
 loadPhrases().then((loaded) => {
   phrases = loaded;
   refreshSetup();
-  preloadFont(phrases.join(''));
 }, (err) => console.error(err));

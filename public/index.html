@@ -7,106 +7,89 @@
 <link rel="icon" href="/image/sprites/crow-idle.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main id="stage" data-screen="setup">
-  <div class="backdrop"></div>
-  <div class="vignette"></div>
+  <!-- 점수판 -->
+  <header class="scoreboard">
+    <p class="team team-crow">까마귀 <small id="streamerName">스트리머</small></p>
+    <p class="score"><b id="crowScore">0</b><span>:</span><b id="pigeonScore">0</b></p>
+    <p class="team team-pigeon"><small>시청자</small> 비둘기</p>
+    <p class="round"><span id="roundLabel"></span><span id="goalLabel"></span></p>
+  </header>
 
+  <!-- 문구 -->
+  <section class="board">
+    <p class="timer" id="timer"></p>
+    <div class="count" id="count" hidden></div>
+    <div class="sign" id="sign" hidden></div>
+    <p class="verdict" id="verdict" role="status"></p>
+  </section>
+
+  <!-- 캐릭터와 말풍선. 라운드 중에는 까마귀 말풍선이 입력창이 된다. -->
   <div class="bird crow" id="crow">
     <img class="idle" src="/image/sprites/crow-idle.png" alt="까마귀">
     <img class="flap" src="/image/sprites/crow-flap.png" alt="">
-    <p class="plate"><b>까마귀</b><small>CROW</small></p>
+    <div class="bubble" id="crowBubble">
+      <p id="crowLine"></p>
+      <form id="typing" autocomplete="off">
+        <input id="answer" type="text" maxlength="100" spellcheck="false" aria-label="문구 입력" placeholder="여기에 치고 Enter" disabled>
+      </form>
+    </div>
   </div>
   <div class="bird pigeon" id="pigeon">
     <img class="idle" src="/image/sprites/pigeon-idle.png" alt="비둘기">
     <img class="flap" src="/image/sprites/pigeon-flap.png" alt="">
-    <p class="plate"><b>비둘기</b><small>PIGEON</small></p>
+    <div class="bubble" id="pigeonBubble"><p id="pigeonLine"></p></div>
   </div>
 
-  <section class="game" id="game">
-    <header class="hud">
-      <div class="side side-crow">
-        <div class="face"></div>
-        <div class="info">
-          <p class="name">까마귀 <small id="streamerName">스트리머</small></p>
-          <div class="hp" id="crowHp"></div>
-        </div>
-        <b id="crowScore">0</b>
-      </div>
-      <div class="clock">
-        <div class="timer" id="timer">-</div>
-        <p id="roundLabel"></p>
-      </div>
-      <div class="side side-pigeon">
-        <div class="face"></div>
-        <div class="info">
-          <p class="name">비둘기 <small>시청자</small></p>
-          <div class="hp" id="pigeonHp"></div>
-        </div>
-        <b id="pigeonScore">0</b>
-      </div>
-    </header>
+  <footer class="game-foot">
+    <span id="hint"></span>
+    <span class="foot-right"><span id="gameInfo"></span><button type="button" class="ghost" id="quit">그만하기</button></span>
+  </footer>
 
-    <div class="tree">
-      <div class="count" id="count" hidden></div>
-      <div class="sign" id="sign" hidden></div>
-      <div class="verdict" id="verdict" role="status"></div>
-    </div>
-
-    <form class="typing" id="typing" autocomplete="off">
-      <input id="answer" type="text" maxlength="100" spellcheck="false" aria-label="문구 입력" disabled>
-      <p id="hint"></p>
-    </form>
-    <footer class="game-foot">
-      <span id="gameInfo"></span>
-      <button type="button" class="ghost" id="quit">그만하기</button>
-    </footer>
-  </section>
-
-  <div class="flash" id="flash"></div>
-
+  <!-- 결과 -->
   <section class="result" id="result">
-    <p class="winner">WINNER</p>
-    <h1 id="resultTitle"></h1>
-    <p class="result-score" id="resultScore"></p>
-    <ol id="ranking"></ol>
-    <div class="row">
-      <button type="button" class="primary" id="again">한 판 더</button>
-      <button type="button" class="secondary" id="toSetup">설정으로</button>
+    <div class="card">
+      <h1 id="resultTitle"></h1>
+      <p class="result-score" id="resultScore"></p>
+      <ol class="ranking" id="ranking"></ol>
+      <div class="row">
+        <button type="button" class="primary" id="again">한 판 더</button>
+        <button type="button" class="ghost" id="toSetup">설정으로</button>
+      </div>
     </div>
   </section>
 
+  <!-- 설정 -->
   <section class="setup" id="setup">
-    <h1><span>까마귀</span> <em>VS</em> <span>비둘기</span></h1>
-
-    <div class="card" id="stepBasic" data-tag="BATTLE SETUP">
-      <h2>설정</h2>
+    <div class="card" id="stepBasic">
+      <h1>까마귀 vs 비둘기</h1>
       <div class="fields">
         <div class="field">
           <p class="status" id="status" data-state="idle" role="status"></p>
           <button type="button" class="ghost" id="logout">로그아웃</button>
         </div>
-        <label class="field">목표
+        <label class="field">목표 점수
           <span><input id="target" type="text" inputmode="numeric" maxlength="2" min="1" max="50" value="5" autocomplete="off"> 점</span>
         </label>
         <label class="field">제한시간
           <span><input id="limit" type="text" inputmode="numeric" maxlength="3" min="5" max="180" value="30" autocomplete="off"> 초</span>
         </label>
       </div>
-      <button type="button" class="primary wide" id="next" disabled>다음</button>
+      <button type="button" class="primary" id="next" disabled>다음</button>
     </div>
 
-    <div class="card" id="stepDelay" data-tag="DELAY CHECK" hidden>
-      <h2>방송 딜레이 측정</h2>
-      <p>시청자에게 <b>"소리가 들리면 바로 채팅에 아무 말이나 입력해주세요!"</b>라고 안내한 뒤 시작을 누르세요.
+    <div class="card" id="stepDelay" hidden>
+      <h1>방송 딜레이 측정</h1>
+      <p>시청자에게 <b>"소리가 들리면 바로 채팅에 아무 말이나 쳐 주세요!"</b>라고 안내한 뒤 시작을 누르세요.
         채팅이 올라오는 순간 완료를 누르면 됩니다.</p>
       <output class="delay" id="delayText">미측정</output>
       <div class="row">
-        <button type="button" class="secondary" id="measureStart">시작</button>
-        <button type="button" class="secondary" id="measureDone" disabled>완료</button>
+        <button type="button" class="ghost" id="measureStart">시작</button>
+        <button type="button" class="ghost" id="measureDone" disabled>완료</button>
       </div>
       <ul class="measure-chats" id="measureChats" hidden></ul>
       <div class="row volume">
@@ -115,9 +98,9 @@
         <output id="volumeText">70%</output>
       </div>
       <p class="sub" id="startHint"></p>
-      <div class="nav">
+      <div class="row">
         <button type="button" class="ghost" id="prev">이전</button>
-        <button type="button" class="primary wide" id="start" disabled>게임 시작</button>
+        <button type="button" class="primary grow" id="start" disabled>게임 시작</button>
       </div>
     </div>
   </section>
