@@ -92,3 +92,18 @@ test('문구 파일: 주석, 빈 줄, 중복, 100자 초과 제외', () => {
   const text = `# 설명\r\n\r\n첫 문구\r\n  둘째  문구 \r\n첫 문구\r\n${'가'.repeat(101)}\r\n`;
   assert.deepEqual(parsePhrases(text), ['첫 문구', '둘째 문구']);
 });
+
+test('대사 파일: 캐릭터와 상황별로 읽고 모르는 머리줄은 건너뛴다', async () => {
+  const { parseLines } = await import('../public/lines.js');
+  const lines = parseLines('# 설명\n[까마귀 인사]\n안녕\n\n[비둘기 최종 승리]\n{닉네임} 최고\n[참새 인사]\n짹\n[까마귀 준비]\n');
+  assert.deepEqual(lines, { crow: { hello: ['안녕'], ready: [] }, pigeon: { champion: ['{닉네임} 최고'] } });
+});
+
+test('lines.txt의 모든 머리줄을 알아듣는다', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { parseLines } = await import('../public/lines.js');
+  const text = await readFile(new URL('../public/lines.txt', import.meta.url), 'utf8');
+  const lines = parseLines(text);
+  const heads = text.split('\n').filter((l) => l.startsWith('[')).length;
+  assert.equal(Object.keys(lines.crow).length + Object.keys(lines.pigeon).length, heads);
+});

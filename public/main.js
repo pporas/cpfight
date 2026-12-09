@@ -1,7 +1,7 @@
 import { createRound } from './round.js';
 import { loadPhrases } from './phrases.js';
 import { createFlapper } from './flap.js';
-import { pickLine } from './lines.js';
+import { loadLines, pickLine } from './lines.js';
 import { watchChannelChat, watchOfficialChat } from './chzzk.js';
 import { findChannelId, isOfficial, loadSettings, updateSettings } from './store.js';
 import { sound, setVolume } from './sound.js';
@@ -420,7 +420,7 @@ $.answer.oninput = () => {
 };
 $.answer.onpaste = $.answer.ondrop = (e) => e.preventDefault();
 
-greet();
+loadLines().then(greet, (err) => console.error(err));
 refreshSetup();
 initConnection();
 

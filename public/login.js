@@ -1,4 +1,5 @@
 import { findChannelId, isOfficial, loadSettings, updateSettings } from './store.js';
+import { loadLines, pickLine } from './lines.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -27,3 +28,7 @@ try {
 } catch {
   showMessage('게임 서버에 연결할 수 없어요. 잠시 후 새로고침해주세요.');
 }
+
+loadLines().then(() => {
+  for (const bird of ['crow', 'pigeon']) $(`${bird}Line`).textContent = pickLine(bird, 'hello');
+}, (err) => console.error(err));
