@@ -281,7 +281,8 @@ function startRound() {
   $.count.hidden = true;
   $.sign.hidden = false;
   $.sign.classList.toggle('long', phrase.length > 32);
-  paintPhrase();
+  $.sign.textContent = phrase;
+  $.answer.classList.remove('off');
   say('pigeon', '');
   setTyping(true);
   $.hint.textContent = '문구를 똑같이 치고 Enter!';
@@ -304,16 +305,11 @@ function drawTimer() {
   }
 }
 
-/** 친 글자까지 맞음/틀림을 표시한다. 마지막 글자는 아직 조합 중일 수 있어 틀림으로 치지 않는다. */
-function paintPhrase() {
+/** 제시 문구는 그대로 두고, 친 글자에 틀린 데가 있으면 입력창만 빨갛게 한다. 마지막 글자는 아직 조합 중일 수 있어 빼고 본다. */
+function checkTyping() {
   const typed = [...$.answer.value.normalize('NFC')];
-  $.sign.replaceChildren(...[...phrase].map((char, i) => {
-    const span = document.createElement('span');
-    span.textContent = char;
-    if (typed[i] === char) span.className = 'ok';
-    else if (i < typed.length - 1) span.className = 'no';
-    return span;
-  }));
+  const target = [...phrase];
+  $.answer.classList.toggle('off', typed.slice(0, -1).some((char, i) => char !== target[i]));
 }
 
 function submitAnswer() {
@@ -415,7 +411,7 @@ $.quit.onclick = backToSetup;
 
 $.typing.onsubmit = (e) => { e.preventDefault(); submitAnswer(); };
 $.answer.oninput = () => {
-  paintPhrase();
+  checkTyping();
   hop($.crow);
   // 한글은 자모마다 input이 발생하므로, 글자 수가 늘었을 때만 날개를 편다.
   const letters = countLetters($.answer.value);

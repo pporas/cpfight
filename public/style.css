@@ -78,6 +78,7 @@ button:disabled { cursor: default; opacity: .45; }
   background: transparent; font-size: calc(1.9 * var(--u)); font-weight: 700; text-align: center;
 }
 #answer:focus { border-color: var(--crow); }
+#answer.off { color: var(--crow); }
 #answer::placeholder { color: #a79a82; font-weight: 400; }
 #answer:disabled { opacity: .5; }
 #answer.wrong { animation: shake .25s; }
@@ -116,8 +117,6 @@ button:disabled { cursor: default; opacity: .45; }
   white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: balance; user-select: none;
 }
 .sign.long { font-size: calc(2.3 * var(--u)); }
-.sign .ok { background: var(--mark); }
-.sign .no { color: var(--crow); text-decoration: underline; }
 .verdict { min-height: 1.5em; font-size: calc(2.2 * var(--u)); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 
 .game-foot {
