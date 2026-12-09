@@ -13,12 +13,13 @@
 <body>
 <main id="stage" data-screen="setup">
   <div class="backdrop"></div>
-  <div class="bird crow"><img src="/image/sprites/crow-idle.png" alt="까마귀"></div>
-  <div class="bird pigeon"><img src="/image/sprites/pigeon-idle.png" alt="비둘기"></div>
+  <div class="vignette"></div>
+  <div class="bird crow"><img src="/image/sprites/crow-idle.png" alt="까마귀"><p class="plate"><b>까마귀</b><small>CROW</small></p></div>
+  <div class="bird pigeon"><img src="/image/sprites/pigeon-idle.png" alt="비둘기"><p class="plate"><b>비둘기</b><small>PIGEON</small></p></div>
 
   <section class="setup">
     <h1><span>까마귀</span> <em>VS</em> <span>비둘기</span></h1>
-    <div class="card">
+    <div class="card" data-tag="BATTLE LOG IN">
       <h2>로그인</h2>
       <p class="status" id="message" role="status"></p>
       <a class="primary wide" id="login" href="/auth/login" hidden>치지직 로그인</a>

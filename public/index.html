@@ -13,14 +13,17 @@
 <body>
 <main id="stage" data-screen="setup">
   <div class="backdrop"></div>
+  <div class="vignette"></div>
 
   <div class="bird crow" id="crow">
     <img class="idle" src="/image/sprites/crow-idle.png" alt="까마귀">
     <img class="flap" src="/image/sprites/crow-flap.png" alt="">
+    <p class="plate"><b>까마귀</b><small>CROW</small></p>
   </div>
   <div class="bird pigeon" id="pigeon">
     <img class="idle" src="/image/sprites/pigeon-idle.png" alt="비둘기">
     <img class="flap" src="/image/sprites/pigeon-flap.png" alt="">
+    <p class="plate"><b>비둘기</b><small>PIGEON</small></p>
   </div>
 
   <section class="game" id="game">
@@ -79,7 +82,7 @@
   <section class="setup" id="setup">
     <h1><span>까마귀</span> <em>VS</em> <span>비둘기</span></h1>
 
-    <div class="card" id="stepBasic">
+    <div class="card" id="stepBasic" data-tag="BATTLE SETUP">
       <h2>설정</h2>
       <div class="fields">
         <div class="field">
@@ -96,7 +99,7 @@
       <button type="button" class="primary wide" id="next" disabled>다음</button>
     </div>
 
-    <div class="card" id="stepDelay" hidden>
+    <div class="card" id="stepDelay" data-tag="DELAY CHECK" hidden>
       <h2>방송 딜레이 측정</h2>
       <p>시청자에게 <b>"소리가 들리면 바로 채팅에 아무 말이나 입력해주세요!"</b>라고 안내한 뒤 시작을 누르세요.
         채팅이 올라오는 순간 완료를 누르면 됩니다.</p>
