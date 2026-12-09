@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>까마귀 vs 비둘기</title>
+<link rel="icon" href="/image/sprites/crow-idle.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="stage" data-screen="setup">
+  <div class="backdrop"></div>
+
+  <div class="bird crow" id="crow">
+    <img class="idle" src="/image/sprites/crow-idle.png" alt="까마귀">
+    <img class="flap" src="/image/sprites/crow-flap.png" alt="">
+  </div>
+  <div class="bird pigeon" id="pigeon">
+    <img class="idle" src="/image/sprites/pigeon-idle.png" alt="비둘기">
+    <img class="flap" src="/image/sprites/pigeon-flap.png" alt="">
+  </div>
+
+  <section class="game" id="game">
+    <header class="scoreboard">
+      <div class="team team-crow">
+        <span class="team-name">까마귀 <small id="streamerName">스트리머</small></span>
+        <b id="crowScore">0</b>
+      </div>
+      <div class="timer" id="timer">-</div>
+      <div class="team team-pigeon">
+        <b id="pigeonScore">0</b>
+        <span class="team-name">비둘기 <small>시청자</small></span>
+      </div>
+    </header>
+
+    <div class="tree">
+      <div class="count" id="count" hidden></div>
+      <div class="sign" id="sign" hidden></div>
+      <div class="verdict" id="verdict" role="status"></div>
+    </div>
+
+    <form class="typing" id="typing" autocomplete="off">
+      <input id="answer" type="text" maxlength="100" spellcheck="false" aria-label="문구 입력" disabled>
+      <p id="hint"></p>
+    </form>
+    <footer class="game-foot">
+      <span id="gameInfo"></span>
+      <button type="button" class="ghost" id="quit">그만하기</button>
+    </footer>
+  </section>
+
+  <section class="result" id="result">
+    <h1 id="resultTitle"></h1>
+    <p class="result-score" id="resultScore"></p>
+    <ol id="ranking"></ol>
+    <div class="row">
+      <button type="button" class="primary" id="again">한 판 더</button>
+      <button type="button" class="secondary" id="toSetup">설정으로</button>
+    </div>
+  </section>
+
+  <section class="setup" id="setup">
+    <h1>까마귀 vs 비둘기</h1>
+
+    <form class="card connect" id="connectForm">
+      <label for="channel">치지직 채널</label>
+      <input id="channel" type="text" placeholder="채널 주소 또는 채널 ID" spellcheck="false" autocomplete="off">
+      <button class="primary" id="connect">연결</button>
+      <p class="status" id="status" data-state="idle" role="status">채널을 연결해주세요.</p>
+    </form>
+
+    <div class="card measure">
+      <h2>방송 딜레이 측정</h2>
+      <p>시작 전 시청자에게 <b>"소리가 들리면 바로 채팅창에 아무 말이나 입력해주세요!"</b>라고 안내하세요.<br>
+        시작 버튼을 누르면 소리가 재생됩니다. 시청자 채팅이 올라오는 순간 완료 버튼을 누르세요.</p>
+      <p class="sub">측정된 딜레이만큼 스트리머의 제출이 지연되어 시청자와 공평하게 경쟁할 수 있습니다.</p>
+      <div class="row volume">
+        <label for="volume">소리</label>
+        <input id="volume" type="range" min="0" max="100" value="70">
+        <output id="volumeText">70%</output>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="measureStart">시작</button>
+        <button type="button" class="secondary" id="measureDone" disabled>완료</button>
+        <output class="delay" id="delayText">미측정</output>
+      </div>
+      <ul class="measure-chats" id="measureChats" hidden></ul>
+      <div class="row adjust">
+        <label for="delayInput">직접 조정</label>
+        <button type="button" class="ghost" id="delayMinus" aria-label="0.1초 줄이기">−</button>
+        <input id="delayInput" type="number" min="0" max="60" step="0.1" placeholder="초">
+        <button type="button" class="ghost" id="delayPlus" aria-label="0.1초 늘리기">+</button>
+      </div>
+    </div>
+
+    <details class="card options">
+      <summary>게임 설정 <small id="optionSummary"></small></summary>
+      <div class="row">
+        <label>먼저 <input id="target" type="number" min="1" max="50" value="5"> 점</label>
+        <label>제한시간 <input id="limit" type="number" min="5" max="180" value="30"> 초</label>
+      </div>
+      <label for="phrases">문구 (한 줄에 하나, 100자까지)</label>
+      <textarea id="phrases" rows="7" spellcheck="false"></textarea>
+      <button type="button" class="ghost" id="resetPhrases">기본 문구로 되돌리기</button>
+    </details>
+
+    <button type="button" class="start" id="start" disabled>▶ 게임 시작</button>
+    <p class="sub" id="startHint"></p>
+  </section>
+</main>
+<script type="module" src="/main.js"></script>
+</body>
+</html>
