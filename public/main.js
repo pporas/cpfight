@@ -169,10 +169,19 @@ let typedLetters = 0;
 
 const show = (screen) => { $.stage.dataset.screen = screen; };
 
-function hop(bird) {
-  bird.classList.remove('hop');
-  void bird.offsetWidth; // 애니메이션 재시작
-  bird.classList.add('hop');
+const hop = (bird) => restart(bird, 'hop');
+
+function restart(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
+/** 체력은 상대가 점수를 얻을 때마다 줄고, 상대가 목표 점수에 도달하면 0이 된다. */
+function drawHealth() {
+  const { score, target } = game;
+  $.crowHp.style.setProperty('--hp', 1 - score.pigeon / target);
+  $.pigeonHp.style.setProperty('--hp', 1 - score.crow / target);
 }
 
 function setBirds(winner) {
@@ -211,10 +220,12 @@ function startGame() {
     delayMs,
     phrases,
     deck: [],
+    round: 0,
     score: { crow: 0, pigeon: 0 },
     wins: new Map(),
   };
   $.crowScore.textContent = $.pigeonScore.textContent = '0';
+  drawHealth();
   refreshGameInfo();
   show('game');
   countdown(3);
@@ -223,6 +234,7 @@ function startGame() {
 function countdown(n) {
   if (n === 3) {
     setBirds(null);
+    $.roundLabel.textContent = `ROUND ${++game.round}`;
     $.sign.hidden = true;
     $.verdict.textContent = '';
     $.hint.textContent = '';
@@ -234,6 +246,7 @@ function countdown(n) {
   if (n === 0) return startRound();
   $.count.hidden = false;
   $.count.textContent = n;
+  restart($.count, 'punch');
   sound.tick();
   stepTimer = setTimeout(countdown, 1000, n - 1);
 }
@@ -286,9 +299,7 @@ function submitAnswer() {
   } else if (verdict === 'wrong') {
     sound.wrong();
     $.hint.textContent = '오타가 있어요!';
-    $.answer.classList.remove('wrong');
-    void $.answer.offsetWidth;
-    $.answer.classList.add('wrong');
+    restart($.answer, 'wrong');
   }
 }
 
@@ -309,20 +320,29 @@ function endRound({ winner, uid, nick, timeMs }) {
       : `${nick} 님이 비둘기 득점! ${seconds(timeMs, 2)}`;
     const board = $[`${winner}Score`];
     board.textContent = ++game.score[winner];
-    board.classList.remove('up');
-    void board.offsetWidth;
-    board.classList.add('up');
+    restart(board, 'up');
+    drawHealth();
+    $.flash.dataset.winner = winner;
+    restart($.flash, 'on');
+    restart($.game, 'impact');
     if (winner === 'pigeon') {
       const key = uid ?? nick;
       game.wins.set(key, { nick, count: (game.wins.get(key)?.count ?? 0) + 1 });
     }
   }
   const finished = winner !== null && game.score[winner] >= game.target;
+  if (finished) {
+    $.sign.hidden = true;
+    $.count.hidden = false;
+    $.count.textContent = 'K.O.';
+    restart($.count, 'punch');
+  }
   stepTimer = setTimeout(finished ? showResult : countdown, NEXT_ROUND_MS, finished ? winner : 3);
 }
 
 function showResult(winner) {
-  $.resultTitle.textContent = winner === 'crow' ? '까마귀 승리!' : '비둘기 승리!';
+  $.result.dataset.winner = winner;
+  $.resultTitle.textContent = winner === 'crow' ? '까마귀' : '비둘기';
   $.resultScore.textContent = `${game.score.crow} : ${game.score.pigeon}`;
   const top = [...game.wins.values()].sort((a, b) => b.count - a.count).slice(0, 5);
   $.ranking.replaceChildren(...top.map(({ nick, count }, i) => {
@@ -377,7 +397,8 @@ refreshSetup();
 initConnection();
 
 // 웹폰트는 글자 묶음별로 나중에 받아지므로, 문구가 뜨는 순간 글꼴이 바뀌지 않게 미리 받는다.
-const preloadFont = (text) => document.fonts.load('20px Jua', text).catch(() => {});
+const preloadFont = (text) => Promise.all(['20px "Black Han Sans"', '900 20px "Noto Sans KR"']
+  .map((font) => document.fonts.load(font, text))).catch(() => {});
 preloadFont(document.body.textContent);
 loadPhrases().then((loaded) => {
   phrases = loaded;
