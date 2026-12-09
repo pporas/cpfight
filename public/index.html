@@ -68,22 +68,12 @@
     <h1>까마귀 vs 비둘기</h1>
 
     <div class="step" id="stepBasic">
-      <div class="card official" id="officialCard" hidden>
-        <h2>치지직 로그인</h2>
-        <p class="status" id="officialStatus" data-state="idle" role="status"></p>
-        <a class="primary" id="login" href="/auth/login">치지직 로그인</a>
-        <button type="button" class="secondary" id="logout" hidden>로그아웃</button>
-      </div>
-
-      <form class="card connect" id="connectForm" hidden>
-        <label for="channel">치지직 채널</label>
-        <input id="channel" type="text" placeholder="채널 주소 또는 채널 ID" spellcheck="false" autocomplete="off">
-        <button class="primary" id="connect">연결</button>
-        <p class="status" id="status" data-state="idle" role="status">채널을 연결해주세요.</p>
-      </form>
-
-      <button type="button" class="secondary" id="toggleBasic" aria-expanded="false" aria-controls="basic">설정</button>
-      <div class="card basic" id="basic" hidden>
+      <div class="card basic">
+        <h2>설정</h2>
+        <div class="row account">
+          <p class="status" id="status" data-state="idle" role="status"></p>
+          <button type="button" class="ghost" id="logout">로그아웃</button>
+        </div>
         <div class="row">
           <label>먼저 <input id="target" type="number" min="1" max="50" value="5"> 점</label>
           <label>제한시간 <input id="limit" type="number" min="5" max="180" value="30"> 초</label>
@@ -91,7 +81,6 @@
       </div>
 
       <button type="button" class="start" id="next" disabled>다음</button>
-      <p class="sub" id="nextHint"></p>
     </div>
 
     <div class="step" id="stepDelay" hidden>

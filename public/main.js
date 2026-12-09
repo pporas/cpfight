@@ -2,6 +2,7 @@ import { createRound } from './round.js';
 import { loadPhrases } from './phrases.js';
 import { createTalker } from './talk.js';
 import { watchChannelChat, watchOfficialChat } from './chzzk.js';
+import { findChannelId, isOfficial, loadSettings, updateSettings } from './store.js';
 import { sound, setVolume } from './sound.js';
 
 const $ = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]));
@@ -10,11 +11,7 @@ const MAX_DELAY_MS = 60_000;
 
 /* ---------- 설정 저장 ---------- */
 
-const STORE_KEY = 'cpfight';
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) ?? {}; } catch { /* 깨진 설정은 무시 */ }
-
-$.channel.value = saved.channel ?? '';
+const saved = loadSettings();
 $.volume.value = saved.volume ?? 70;
 $.target.value = saved.target ?? 5;
 $.limit.value = saved.limit ?? 30;
@@ -26,25 +23,20 @@ const clampInput = (el) => {
   return Math.min(Number(el.max), Math.max(Number(el.min), value));
 };
 
-function saveSettings() {
-  localStorage.setItem(STORE_KEY, JSON.stringify({
-    channel: $.channel.value, volume: $.volume.value,
-    target: $.target.value, limit: $.limit.value,
-  }));
-}
+const saveSettings = () =>
+  updateSettings({ volume: $.volume.value, target: $.target.value, limit: $.limit.value });
 
 function refreshSetup() {
   setVolume($.volume.value / 100);
   $.volumeText.textContent = `${$.volume.value}%`;
   $.next.disabled = !connected;
-  $.nextHint.textContent = connected ? '' : `${official ? '치지직 로그인' : '채널 연결'}을 먼저 해주세요.`;
   $.start.disabled = !connected || delayMs === null || measuringSince !== null || !phrases.length;
-  if (!connected) $.startHint.textContent = `채팅 연결 안 됨: ${(official ? $.officialStatus : $.status).textContent}`;
+  if (!connected) $.startHint.textContent = `채팅 연결 안 됨: ${$.status.textContent}`;
   else if (!phrases.length) $.startHint.textContent = '문구가 없어요. phrases.txt를 확인해주세요.';
   else $.startHint.textContent = delayMs === null ? '딜레이를 측정하면 시작할 수 있어요.' : '';
 }
 
-/** 설정은 로그인·기본 세팅 → 딜레이 측정 순서로 진행한다. */
+/** 설정은 설정 → 딜레이 측정 순서로 진행한다. */
 function showStep(step) {
   if (measuringSince !== null) stopMeasure(null);
   $.stepBasic.hidden = step !== $.stepBasic;
@@ -56,61 +48,42 @@ function showStep(step) {
 
 let stopChat = null;
 let connected = false;
-let official = false;
+let needsLogin = false;
 
-function setStatus(state, message) {
+const goToLogin = () => location.replace('/login');
+
+function onStatus({ state, message, channelName, live }) {
   connected = state === 'connected';
-  const el = official ? $.officialStatus : $.status;
-  el.dataset.state = state;
-  el.textContent = message;
-  $.login.hidden = state !== 'login';
-  $.logout.hidden = state === 'login';
+  needsLogin = state === 'login';
+  // 게임 중이면 끊지 않고, 설정으로 돌아올 때 로그인 페이지로 보낸다.
+  if (needsLogin && !game) return goToLogin();
+  if (connected) {
+    $.streamerName.textContent = channelName;
+    message = `${channelName} 채팅에 연결됨${live ? '' : ' (지금은 방송 중이 아니에요)'}`;
+  }
+  $.status.dataset.state = state;
+  $.status.textContent = message ?? '연결 중…';
   refreshSetup();
   refreshGameInfo();
 }
 
-function onStatus(s) {
-  if (s.state === 'connected') {
-    $.streamerName.textContent = s.channelName;
-    setStatus('connected', `${s.channelName} 채팅에 연결됨${s.live ? '' : ' (지금은 방송 중이 아니에요)'}`);
-  } else {
-    setStatus(s.state, s.message ?? '연결 중…');
-  }
-}
-
-function connectChannel() {
-  stopChat?.();
-  stopChat = null;
-  const id = $.channel.value.toLowerCase().match(/[0-9a-f]{32}/)?.[0];
-  if (!id) return setStatus('error', '채널 주소(chzzk.naver.com/…) 또는 32자리 채널 ID를 입력해주세요.');
-  stopChat = watchChannelChat(id, { onStatus, onChat });
-}
-
-async function logout() {
-  stopChat?.();
-  stopChat = null;
-  await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
-  setStatus('login', '로그아웃했어요.');
-}
-
-/** 서버에 API 키가 있으면 공식 로그인, 없으면 채널 주소 입력으로 연결한다. */
+/** 서버에 API 키가 있으면 로그인한 계정, 없으면 로그인 페이지에서 입력한 채널에 연결한다. */
 async function initConnection() {
   try {
-    const res = await fetch('/api/config');
-    official = (await res.json()).official;
-  } catch { /* 설정을 못 읽으면 채널 주소 방식으로 둔다 */ }
-  $.officialCard.hidden = !official;
-  $.connectForm.hidden = official;
-  if (!official) {
-    if ($.channel.value) connectChannel();
-    return;
-  }
-  const failed = new URLSearchParams(location.search).get('login') === 'failed';
-  if (failed) {
-    history.replaceState(null, '', '/');
-    setStatus('login', '로그인에 실패했어요. 다시 시도해주세요.');
-  } else {
-    stopChat = watchOfficialChat({ onStatus, onChat });
+    const official = await isOfficial();
+    const channelId = findChannelId(saved.channel);
+    if (!official && !channelId) return goToLogin();
+    $.logout.textContent = official ? '로그아웃' : '채널 변경';
+    $.logout.onclick = async () => {
+      stopChat();
+      if (official) await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
+      goToLogin();
+    };
+    stopChat = official
+      ? watchOfficialChat({ onStatus, onChat })
+      : watchChannelChat(channelId, { onStatus, onChat });
+  } catch {
+    onStatus({ state: 'error', message: '게임 서버에 연결할 수 없어요. 새로고침해주세요.' });
   }
 }
 
@@ -374,13 +347,12 @@ function backToSetup() {
   game = null;
   $.answer.disabled = true;
   setBirds(null);
+  if (needsLogin) return goToLogin();
   show('setup');
 }
 
 /* ---------- 이벤트 ---------- */
 
-$.connectForm.onsubmit = (e) => { e.preventDefault(); saveSettings(); connectChannel(); };
-$.logout.onclick = logout;
 $.measureStart.onclick = startMeasure;
 $.measureDone.onclick = () => stopMeasure(performance.now() - measuringSince);
 $.delayMinus.onclick = () => nudgeDelay(-100);
@@ -391,10 +363,6 @@ $.delayInput.onchange = () => {
 for (const el of [$.volume, $.target, $.limit]) {
   el.addEventListener('input', () => { saveSettings(); refreshSetup(); });
 }
-$.toggleBasic.onclick = () => {
-  $.basic.hidden = !$.basic.hidden;
-  $.toggleBasic.setAttribute('aria-expanded', String(!$.basic.hidden));
-};
 $.next.onclick = () => showStep($.stepDelay);
 $.prev.onclick = () => showStep($.stepBasic);
 $.start.onclick = startGame;

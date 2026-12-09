@@ -19,7 +19,9 @@ const TYPES = {
 
 async function serveFile(res, pathname) {
   try {
-    const file = join(ROOT, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+    const path = decodeURIComponent(pathname === '/' ? '/index' : pathname);
+    // Cloudflare처럼 확장자 없는 주소는 .html로 찾는다.
+    const file = join(ROOT, extname(path) ? path : `${path}.html`);
     if (!file.startsWith(ROOT + sep)) throw new Error('forbidden');
     const body = await readFile(file);
     res.writeHead(200, {

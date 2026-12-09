@@ -114,14 +114,14 @@ async function callback(request, env, url) {
   const used = cookie(url, COOKIE.state, '', 0);
   // 다른 사이트가 만든 로그인 요청을 막는다.
   if (!code || !state || state !== readCookies(request)[COOKIE.state]) {
-    return respond(302, { location: '/?login=failed', cookies: [used] });
+    return respond(302, { location: '/login?failed', cookies: [used] });
   }
   try {
     const tokens = await requestToken(env, { grantType: 'authorization_code', code, state });
     return respond(302, { location: '/', cookies: [used, ...tokenCookies(url, tokens)] });
   } catch (err) {
     console.error('치지직 토큰 발급 실패:', err.message);
-    return respond(302, { location: '/?login=failed', cookies: [used] });
+    return respond(302, { location: '/login?failed', cookies: [used] });
   }
 }
 

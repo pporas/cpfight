@@ -39,7 +39,7 @@ test('로그인: state를 확인하고 토큰을 HttpOnly 쿠키에 저장', asy
     },
   });
   const forged = await ask('GET', `/auth/callback?code=c&state=other`, `cp_state=${state}`);
-  assert.equal(forged.headers.get('Location'), '/?login=failed');
+  assert.equal(forged.headers.get('Location'), '/login?failed');
   assert.equal(calls.length, 0);
 
   const done = await ask('GET', `/auth/callback?code=c&state=${state}`, `cp_state=${state}`);

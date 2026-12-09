@@ -129,10 +129,11 @@ button:disabled { cursor: not-allowed; }
 .card input:not([type=range]) { background: var(--night); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
 .card input[type=number] { width: 84px; text-align: center; }
 
-.connect { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 14px; }
-.official { display: grid; justify-items: center; gap: 16px; padding-block: 28px; text-align: center; }
-.official .status { font-size: 16px; }
-.status { grid-column: 1 / -1; font-size: 14px; color: var(--sub); }
+.login, .basic { display: grid; gap: 20px; padding-block: 28px; text-align: center; }
+.login { justify-items: center; }
+.login form { width: 100%; }
+.login input { flex: 1; min-width: 200px; }
+.status { color: var(--sub); }
 .status[data-state=connected] { color: var(--good); }
 .status[data-state=error] { color: var(--bad); }
 
@@ -150,7 +151,6 @@ input[type=range] { width: 160px; accent-color: var(--lilac); }
 .measure-chats time { color: var(--lilac); font-variant-numeric: tabular-nums; }
 .measure-chats span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.basic { display: grid; gap: 16px; text-align: center; }
 .basic .row { gap: 12px 32px; }
 
 .primary, .secondary { font-family: var(--display); font-size: 19px; padding: 11px 26px; border-radius: 99px; }
