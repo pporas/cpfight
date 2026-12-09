@@ -36,13 +36,20 @@ function saveSettings() {
 function refreshSetup() {
   setVolume($.volume.value / 100);
   $.volumeText.textContent = `${$.volume.value}%`;
-  const missing = [
-    !connected && (official ? '치지직 로그인' : '채널 연결'),
-    delayMs === null && '딜레이 측정',
-    !phrases.length && '문구(phrases.txt)',
-  ].filter(Boolean);
-  $.start.disabled = missing.length > 0 || measuringSince !== null;
-  $.startHint.textContent = missing.length ? `시작하려면 필요해요: ${missing.join(', ')}` : '';
+  $.next.disabled = !connected;
+  $.nextHint.textContent = connected ? '' : `${official ? '치지직 로그인' : '채널 연결'}을 먼저 해주세요.`;
+  $.start.disabled = !connected || delayMs === null || measuringSince !== null || !phrases.length;
+  if (!connected) $.startHint.textContent = `채팅 연결 안 됨: ${(official ? $.officialStatus : $.status).textContent}`;
+  else if (!phrases.length) $.startHint.textContent = '문구가 없어요. phrases.txt를 확인해주세요.';
+  else $.startHint.textContent = delayMs === null ? '딜레이를 측정하면 시작할 수 있어요.' : '';
+}
+
+/** 설정은 로그인·기본 세팅 → 딜레이 측정 순서로 진행한다. */
+function showStep(step) {
+  if (measuringSince !== null) stopMeasure(null);
+  $.stepBasic.hidden = step !== $.stepBasic;
+  $.stepDelay.hidden = step !== $.stepDelay;
+  $.setup.scrollTop = 0;
 }
 
 /* ---------- 치지직 연결 ---------- */
@@ -384,6 +391,8 @@ $.delayInput.onchange = () => {
 for (const el of [$.volume, $.target, $.limit]) {
   el.addEventListener('input', () => { saveSettings(); refreshSetup(); });
 }
+$.next.onclick = () => showStep($.stepDelay);
+$.prev.onclick = () => showStep($.stepBasic);
 $.start.onclick = startGame;
 $.again.onclick = startGame;
 $.toSetup.onclick = backToSetup;
@@ -402,4 +411,12 @@ $.answer.onpaste = $.answer.ondrop = (e) => e.preventDefault();
 
 refreshSetup();
 initConnection();
-loadPhrases().then((loaded) => { phrases = loaded; refreshSetup(); }, (err) => console.error(err));
+
+// 웹폰트는 글자 묶음별로 나중에 받아지므로, 문구가 뜨는 순간 글꼴이 바뀌지 않게 미리 받는다.
+const preloadFont = (text) => document.fonts.load('20px Jua', text).catch(() => {});
+preloadFont(document.body.textContent);
+loadPhrases().then((loaded) => {
+  phrases = loaded;
+  refreshSetup();
+  preloadFont(phrases.join(''));
+}, (err) => console.error(err));
