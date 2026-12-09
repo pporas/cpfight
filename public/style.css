@@ -113,10 +113,10 @@ button:disabled { cursor: not-allowed; }
 .side-pigeon { flex-direction: row-reverse; text-align: right; --team: var(--pigeon); }
 .face {
   flex-shrink: 0; width: calc(6.6 * var(--u)); height: calc(6.6 * var(--u)); border: calc(.3 * var(--u)) solid var(--team); transform: skewX(-8deg);
-  background: #0d0f18 url('/image/sprites/crow-idle.png') 58% 24% / 300% no-repeat; box-shadow: 0 0 calc(1.4 * var(--u)) calc(-.2 * var(--u)) var(--team);
+  background: #0d0f18 url('/image/sprites/crow-idle.png') 56% 9% / 300% no-repeat; box-shadow: 0 0 calc(1.4 * var(--u)) calc(-.2 * var(--u)) var(--team);
 }
 .side-crow .face { background-color: #5c2226; }
-.side-pigeon .face { transform: skewX(8deg); background-color: #1d4570; background-image: url('/image/sprites/pigeon-idle.png'); background-position: 42% 27%; }
+.side-pigeon .face { transform: skewX(8deg); background-color: #1d4570; background-image: url('/image/sprites/pigeon-idle.png'); background-position: 42% 14%; }
 .info { flex: 1; min-width: 0; }
 .name { font-size: calc(2.3 * var(--u)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name small { font: 700 calc(1.25 * var(--u)) var(--body); color: #e4e7f4; margin-inline: calc(.4 * var(--u)); }
