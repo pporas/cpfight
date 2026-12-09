@@ -91,7 +91,6 @@ function onChat(chat) {
   if (measuringSince !== null) addMeasureChat(chat);
   if (round) {
     hop($.pigeon);
-    wings.pigeon.flap(countLetters(chat.text));
     round.chat(chat);
   }
 }
@@ -163,8 +162,8 @@ let phrase = '';
 let stepTimer;
 let timerFrame;
 
-// 까마귀는 타자에 바로 맞춰 움직이고, 비둘기는 올라온 채팅의 글자 수만큼 움직인다.
-const wings = { crow: createFlapper($.crow, 2), pigeon: createFlapper($.pigeon, 15) };
+// 까마귀는 타자에 바로 맞춰 움직이고, 시청자가 치는 모습은 알 수 없으니 비둘기는 무작위로 파닥인다.
+const wings = { crow: createFlapper($.crow, 2), pigeon: createFlapper($.pigeon, 4) };
 const countLetters = (text) => [...text.normalize('NFC').replace(/\s/g, '')].length;
 let typedLetters = 0;
 
@@ -249,6 +248,7 @@ function startRound() {
   $.answer.focus();
   $.hint.textContent = '문구를 똑같이 치고 Enter!';
   sound.go();
+  wings.pigeon.flutter();
   round = createRound({ phrase, delayMs: game.delayMs, limitMs: game.limitMs, onEnd: endRound });
   drawTimer();
 }
