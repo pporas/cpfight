@@ -391,6 +391,10 @@ $.delayInput.onchange = () => {
 for (const el of [$.volume, $.target, $.limit]) {
   el.addEventListener('input', () => { saveSettings(); refreshSetup(); });
 }
+$.toggleBasic.onclick = () => {
+  $.basic.hidden = !$.basic.hidden;
+  $.toggleBasic.setAttribute('aria-expanded', String(!$.basic.hidden));
+};
 $.next.onclick = () => showStep($.stepDelay);
 $.prev.onclick = () => showStep($.stepBasic);
 $.start.onclick = startGame;

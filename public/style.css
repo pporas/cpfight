@@ -130,8 +130,8 @@ button:disabled { cursor: not-allowed; }
 .card input[type=number] { width: 84px; text-align: center; }
 
 .connect { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 14px; }
-.official { grid-template-columns: 1fr auto; }
-.official .status { grid-column: auto; font-size: 16px; }
+.official { display: grid; justify-items: center; gap: 16px; padding-block: 28px; text-align: center; }
+.official .status { font-size: 16px; }
 .status { grid-column: 1 / -1; font-size: 14px; color: var(--sub); }
 .status[data-state=connected] { color: var(--good); }
 .status[data-state=error] { color: var(--bad); }
