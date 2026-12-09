@@ -16,10 +16,12 @@
 
   <div class="bird crow" id="crow">
     <img class="idle" src="/image/sprites/crow-idle.png" alt="까마귀">
+    <img class="talk" src="/image/sprites/crow-talk.png" alt="">
     <img class="flap" src="/image/sprites/crow-flap.png" alt="">
   </div>
   <div class="bird pigeon" id="pigeon">
     <img class="idle" src="/image/sprites/pigeon-idle.png" alt="비둘기">
+    <img class="talk" src="/image/sprites/pigeon-talk.png" alt="">
     <img class="flap" src="/image/sprites/pigeon-flap.png" alt="">
   </div>
 
@@ -100,18 +102,11 @@
         <input id="delayInput" type="number" min="0" max="60" step="0.1" placeholder="초">
         <button type="button" class="ghost" id="delayPlus" aria-label="0.1초 늘리기">+</button>
       </div>
-    </div>
-
-    <details class="card options">
-      <summary>게임 설정 <small id="optionSummary"></small></summary>
-      <div class="row">
+      <div class="row rules">
         <label>먼저 <input id="target" type="number" min="1" max="50" value="5"> 점</label>
         <label>제한시간 <input id="limit" type="number" min="5" max="180" value="30"> 초</label>
       </div>
-      <label for="phrases">문구 (한 줄에 하나, 100자까지)</label>
-      <textarea id="phrases" rows="7" spellcheck="false"></textarea>
-      <button type="button" class="ghost" id="resetPhrases">기본 문구로 되돌리기</button>
-    </details>
+    </div>
 
     <button type="button" class="start" id="start" disabled>▶ 게임 시작</button>
     <p class="sub" id="startHint"></p>

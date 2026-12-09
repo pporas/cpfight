@@ -14,7 +14,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; background: var(--night); color: #f5f1ff; font-family: var(--body); }
 body { display: grid; place-items: center; overflow: hidden; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -35,7 +35,9 @@ button:disabled { cursor: not-allowed; }
 /* 새 */
 .bird { position: absolute; bottom: 5cqw; width: 35cqw; transition: filter .3s; }
 .bird img { display: block; width: 100%; }
-.bird .flap { position: absolute; inset: 0; visibility: hidden; }
+.bird .talk, .bird .flap { position: absolute; inset: 0; visibility: hidden; }
+.bird.talking .talk { visibility: visible; }
+.bird.talking .idle { visibility: hidden; }
 .bird.win .flap { visibility: visible; }
 .bird.win .idle { visibility: hidden; }
 .crow { left: -2cqw; }
@@ -123,7 +125,7 @@ button:disabled { cursor: not-allowed; }
 .card { width: min(680px, 100%); background: var(--panel); border-radius: 28px; padding: 20px 32px; box-shadow: 0 10px 30px #0008; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .sub { color: var(--sub); font-size: 14px; }
-.card input:not([type=range]), textarea { background: var(--night); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.card input:not([type=range]) { background: var(--night); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
 .card input[type=number] { width: 84px; text-align: center; }
 
 .connect { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 14px; }
@@ -147,11 +149,7 @@ input[type=range] { width: 160px; accent-color: var(--lilac); }
 .measure-chats time { color: var(--lilac); font-variant-numeric: tabular-nums; }
 .measure-chats span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.options[open] { display: grid; gap: 12px; }
-.options summary { cursor: pointer; font-family: var(--display); font-size: 18px; }
-.options summary small { color: var(--sub); margin-left: 8px; }
-.options .row { margin: 12px 0; gap: 28px; }
-.options textarea { width: 100%; margin: 8px 0; resize: vertical; line-height: 1.6; }
+.rules { gap: 12px 32px; padding-top: 14px; border-top: 1px solid var(--line); }
 
 .primary, .secondary { font-family: var(--display); font-size: 19px; padding: 11px 26px; border-radius: 99px; }
 .primary { background: var(--lilac); color: #1d1530; text-decoration: none; }

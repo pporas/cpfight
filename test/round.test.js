@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRound } from '../public/round.js';
+import { parsePhrases } from '../public/phrases.js';
 import { parseChats } from '../public/chzzk.js';
 
 function setup(t, opts = {}) {
@@ -85,4 +86,9 @@ test('치지직 패킷: 스트리머, 후원, 가려진 채팅 제외', () => {
     { uid: 'a', nick: '구구', text: 'ㅎㅇ' }, { uid: 'a', nick: '익명의 비둘기', text: 'ㅎㅇ' },
   ]);
   assert.deepEqual(parseChats({ cmd: 93102, bdy }), []);
+});
+
+test('문구 파일: 주석, 빈 줄, 중복, 100자 초과 제외', () => {
+  const text = `# 설명\r\n\r\n첫 문구\r\n  둘째  문구 \r\n첫 문구\r\n${'가'.repeat(101)}\r\n`;
+  assert.deepEqual(parsePhrases(text), ['첫 문구', '둘째 문구']);
 });

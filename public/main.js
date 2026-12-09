@@ -1,5 +1,6 @@
-import { createRound, normalize } from './round.js';
-import { DEFAULT_PHRASES } from './phrases.js';
+import { createRound } from './round.js';
+import { loadPhrases } from './phrases.js';
+import { createTalker } from './talk.js';
 import { watchChannelChat, watchOfficialChat } from './chzzk.js';
 import { sound, setVolume } from './sound.js';
 
@@ -17,31 +18,28 @@ $.channel.value = saved.channel ?? '';
 $.volume.value = saved.volume ?? 70;
 $.target.value = saved.target ?? 5;
 $.limit.value = saved.limit ?? 30;
-$.phrases.value = saved.phrases ?? DEFAULT_PHRASES.join('\n');
+
+let phrases = [];
 
 const clampInput = (el) => {
   const value = Math.round(Number(el.value)) || Number(el.defaultValue);
   return Math.min(Number(el.max), Math.max(Number(el.min), value));
 };
-const readPhrases = () =>
-  [...new Set($.phrases.value.split('\n').map(normalize))].filter((p) => p && p.length <= 100);
 
 function saveSettings() {
   localStorage.setItem(STORE_KEY, JSON.stringify({
     channel: $.channel.value, volume: $.volume.value,
-    target: $.target.value, limit: $.limit.value, phrases: $.phrases.value,
+    target: $.target.value, limit: $.limit.value,
   }));
 }
 
 function refreshSetup() {
   setVolume($.volume.value / 100);
   $.volumeText.textContent = `${$.volume.value}%`;
-  const count = readPhrases().length;
-  $.optionSummary.textContent = `${clampInput($.target)}점 먼저 · ${clampInput($.limit)}초 · 문구 ${count}개`;
   const missing = [
     !connected && (official ? '치지직 로그인' : '채널 연결'),
     delayMs === null && '딜레이 측정',
-    !count && '문구 입력',
+    !phrases.length && '문구(phrases.txt)',
   ].filter(Boolean);
   $.start.disabled = missing.length > 0 || measuringSince !== null;
   $.startHint.textContent = missing.length ? `시작하려면 필요해요: ${missing.join(', ')}` : '';
@@ -113,6 +111,7 @@ function onChat(chat) {
   if (measuringSince !== null) addMeasureChat(chat);
   if (round) {
     hop($.pigeon);
+    talkers.pigeon.say(countLetters(chat.text));
     round.chat(chat);
   }
 }
@@ -190,6 +189,11 @@ let phrase = '';
 let stepTimer;
 let timerFrame;
 
+// 까마귀는 타자에 바로 맞춰 움직이고, 비둘기는 올라온 채팅의 글자 수만큼 움직인다.
+const talkers = { crow: createTalker($.crow, 2), pigeon: createTalker($.pigeon, 15) };
+const countLetters = (text) => [...text.normalize('NFC').replace(/\s/g, '')].length;
+let typedLetters = 0;
+
 const show = (screen) => { $.stage.dataset.screen = screen; };
 
 function hop(bird) {
@@ -201,6 +205,7 @@ function hop(bird) {
 function setBirds(winner) {
   for (const name of ['crow', 'pigeon']) {
     $[name].classList.remove('hop');
+    talkers[name].stop();
     $[name].classList.toggle('win', winner === name);
     $[name].classList.toggle('lose', winner !== null && winner !== name);
   }
@@ -231,7 +236,7 @@ function startGame() {
     target: clampInput($.target),
     limitMs: clampInput($.limit) * 1000,
     delayMs,
-    phrases: readPhrases(),
+    phrases,
     deck: [],
     score: { crow: 0, pigeon: 0 },
     wins: new Map(),
@@ -249,6 +254,7 @@ function countdown(n) {
     $.verdict.textContent = '';
     $.hint.textContent = '';
     $.answer.value = '';
+    typedLetters = 0;
     $.timer.textContent = '-';
     $.timer.classList.remove('urgent');
   }
@@ -375,23 +381,25 @@ $.delayPlus.onclick = () => nudgeDelay(100);
 $.delayInput.onchange = () => {
   stopMeasure($.delayInput.value === '' ? null : Number($.delayInput.value) * 1000);
 };
-for (const el of [$.volume, $.target, $.limit, $.phrases]) {
+for (const el of [$.volume, $.target, $.limit]) {
   el.addEventListener('input', () => { saveSettings(); refreshSetup(); });
 }
-$.resetPhrases.onclick = () => {
-  if (!confirm('입력한 문구를 지우고 기본 문구로 되돌릴까요?')) return;
-  $.phrases.value = DEFAULT_PHRASES.join('\n');
-  saveSettings();
-  refreshSetup();
-};
 $.start.onclick = startGame;
 $.again.onclick = startGame;
 $.toSetup.onclick = backToSetup;
 $.quit.onclick = backToSetup;
 
 $.typing.onsubmit = (e) => { e.preventDefault(); submitAnswer(); };
-$.answer.oninput = () => { paintPhrase(); hop($.crow); };
+$.answer.oninput = () => {
+  paintPhrase();
+  hop($.crow);
+  // 한글은 자모마다 input이 발생하므로, 글자 수가 늘었을 때만 입을 움직인다.
+  const letters = countLetters($.answer.value);
+  if (letters > typedLetters) talkers.crow.say(letters - typedLetters);
+  typedLetters = letters;
+};
 $.answer.onpaste = $.answer.ondrop = (e) => e.preventDefault();
 
 refreshSetup();
 initConnection();
+loadPhrases().then((loaded) => { phrases = loaded; refreshSetup(); }, (err) => console.error(err));
