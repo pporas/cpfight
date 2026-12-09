@@ -12,21 +12,21 @@
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; background: var(--night); color: #f5f1ff; font-family: var(--body); }
-body { overflow: hidden; }
+html, body { height: 100%; background: #0c0e16; color: #f5f1ff; font-family: var(--body); }
+body { display: grid; place-items: center; overflow: hidden; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-/* 무대는 창 전체를 채운다. 크기 단위 --u는 창 안에 들어가는 16:9 화면 폭의 1%. */
+/* 방송 화면 비율(16:9) 고정. 남는 자리는 여백으로 둔다. --u는 무대 폭의 1%. */
 #stage {
   --u: min(1vw, 100vh * 16 / 900);
-  position: fixed; inset: 0; overflow: hidden;
+  position: relative; overflow: hidden; width: calc(100 * var(--u)); aspect-ratio: 16 / 9;
 }
 .backdrop {
   position: absolute; inset: 0;
-  background: #6f86cb url('/image/background.jpg') 50% 60% / cover;
+  background: url('/image/background.jpg') center / cover;
   transition: filter .4s;
 }
 [data-screen=result] .backdrop { filter: brightness(.6); }
